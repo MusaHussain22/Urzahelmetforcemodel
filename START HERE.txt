@@ -1,0 +1,114 @@
+Helmet FSR Monitor
+==================
+
+Everything stays on this laptop. The page does not upload data.
+
+Files in File Explorer
+----------------------
+Open this folder:
+
+C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor
+
+You should see:
+
+Helmet FSR Monitor.html
+START HERE.txt
+helmet_fsr_ble
+
+Open the helmet_fsr_ble folder. You should see:
+
+helmet_fsr_ble.ino
+
+
+Open the page
+-------------
+1. Open File Explorer.
+2. Paste this folder path into the address bar and press Enter:
+
+C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor
+
+3. Double-click:
+
+Helmet FSR Monitor.html
+
+4. Chrome or Edge should open it. The address bar should start with file:///
+5. Click Simulator to try the page before the ESP32 is connected.
+6. When the ESP32 is powered, click Connect and choose HelmetFSR.
+
+Use Chrome or Edge. Firefox and Safari cannot talk to the ESP32 from this page.
+Do not start npm, Node, or a web server.
+
+
+Open the Arduino sketch
+-----------------------
+1. Open the Arduino IDE.
+2. Choose File > Open.
+3. Browse to Documents, then Helmet FSR Monitor, then helmet_fsr_ble.
+4. Select this file name:
+
+helmet_fsr_ble.ino
+
+5. Click Open.
+
+The folder name and the .ino file name match: helmet_fsr_ble
+In the File name box, type only:
+
+helmet_fsr_ble.ino
+
+Do not type a folder path in the File name box.
+
+Board: ESP32 Dev Module, or the matching normal ESP32 board.
+Install the ESP32 board package from Espressif if it is not already installed.
+The sketch uses the built-in Bluetooth library. No extra BLE library is needed.
+
+
+ESP32 LED
+---------
+Three quick flashes at boot.
+Slow blink while waiting for the page.
+Solid on when the page is connected.
+
+
+Sensor wiring
+-------------
+Each Adafruit Round Force-Sensitive Resistor (Interlink 402) uses a 10k resistor:
+
+3.3V --- FSR --- ADC pin --- 10k --- GND
+
+Default pin map:
+1 GPIO 36 front crown
+2 GPIO 39 left crown
+3 GPIO 34 right crown
+4 GPIO 35 left side
+5 GPIO 32 crown center
+6 GPIO 33 right side
+7 GPIO 25 midline
+8 GPIO 26 lower midline
+9 GPIO 27 rear left
+10 GPIO 14 rear right
+
+On the page, each sensor has a GPIO menu. Choose the pin that sensor is wired to.
+Choose None if that sensor is not connected. The reading for that sensor turns gray.
+
+
+Using the page
+--------------
+Connect talks to the ESP32 over Bluetooth Low Energy.
+Simulator makes practice readings with no board attached.
+Each sensor row has a GPIO menu, including None.
+None grays out that sensor on the list and on both helmet views.
+Raw / Newtons switches the numbers on the helmet views and the sensor list.
+Test length is 1 to 10 minutes.
+Start test records time, raw readings, newtons, and averages.
+End test early saves whatever was recorded up to that time.
+The page saves a .txt file on this computer.
+After changing GPIO choices, upload helmet_fsr_ble.ino again if the ESP32 is still running the older sketch.
+
+
+Exact paths to paste into File Explorer
+---------------------------------------
+C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor
+C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor\Helmet FSR Monitor.html
+C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor\START HERE.txt
+C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor\helmet_fsr_ble
+C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor\helmet_fsr_ble\helmet_fsr_ble.ino

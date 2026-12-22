@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Helmet FSR Monitor</title>
+  <style>
+    :root {
+      --bg: #10141a;
+      --panel: #1a212b;
+      --panel-2: #222b37;
+      --line: #334155;
+      --text: #e8eef5;
+      --muted: #93a0b0;
+      --amber: #e0a325;
+      --green: #3dcc8a;
+      --red: #e25b4c;
+      --blue: #5aa7e0;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      letter-spacing: 0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 14px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #6b7280;
+    }
+
+    .dot.live { background: var(--green); }
+    .dot.sim { background: var(--amber); }
+    .dot.wait { background: var(--blue); }
+
+    .toolbar, .testbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #314155;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.primary { background: #2f6fed; }
+    button.warn { background: #b45309; }
+    button.good { background: #0f766e; }
+    button.active { outline: 2px solid var(--amber); }
+
+    label.inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+    }
+
+    input[type="number"] {
+      width: 72px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .pin-picker {
+      position: relative;
+      margin-top: 6px;
+    }
+
+    button.pin-select {
+      width: 100%;
+      background: #0f1720;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 6px 28px 6px 10px;
+      text-align: left;
+      position: relative;
+    }
+
+    button.pin-select::after {
+      content: "";
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #93a0b0;
+      transform: translateY(-40%);
+    }
+
+    .pin-menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 30;
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      max-height: 240px;
+      overflow-y: auto;
+      box-shadow: var(--shadow);
+    }
+
+    .pin-menu[hidden] {
+      display: none;
+    }
+
+    .pin-menu button {
+      display: block;
+      width: 100%;
+      border-radius: 0;
+      background: transparent;
+      text-align: left;
+      padding: 8px 10px;
+    }
+
+    .pin-menu button:hover,
+    .pin-menu button.active {
+      background: #2f6fed;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr 0.9fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      color: #d5deea;
+      font-weight: 600;
+    }
+
+    .view-note {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    svg.helmet {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #121820;
+      border-radius: 12px;
+    }
+
+    .sensor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sensor-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 78px;
+      gap: 8px;
+      align-items: center;
+      background: var(--panel-2);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .sensor-row.unused {
+      opacity: 0.42;
+      filter: grayscale(1);
+    }
+
+    .num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #0f1720;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .meta { min-width: 0; }
+    .meta strong { display: block; font-size: 13px; }
+    .meta span { color: var(--muted); font-size: 12px; }
+
+    .bar {
+      height: 8px;
+      background: #0f1720;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3dcc8a, #e0a325, #e25b4c);
+    }
+
+    .value {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .readout {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    footer {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .error {
+      color: #fecaca;
+      margin: 0 0 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      header { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Helmet FSR Monitor</h1>
+      <p class="sub">Local helmet force view. Front of the helmet is at the top of the inside view.</p>
+    </div>
+    <div class="status-pill" id="statusPill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Not connected</span>
+    </div>
+  </header>
+
+  <p class="error" id="errorText" hidden></p>
+
+  <div class="toolbar">
+    <button class="primary" id="connectBtn">Connect ESP32</button>
+    <button id="disconnectBtn" disabled>Disconnect</button>
+    <button class="warn" id="simBtn">Simulator</button>
+    <button id="unitBtn">Show newtons</button>
+    <span class="readout" id="unitLabel">Showing raw sensor readings (0-4095)</span>
+  </div>
+
+  <div class="testbar">
+    <label class="inline">Test length
+      <input id="minutesInput" type="number" min="1" max="10" step="1" value="1">
+      minutes
+    </label>
+    <button class="good" id="startBtn">Start test</button>
+    <button class="warn" id="endBtn" disabled>End test early</button>
+    <span class="readout" id="testStatus">No test running. Recorded data stays on this computer.</span>
+  </div>
+
+  <div class="layout">
+    <section class="card">
+      <h2>Inside view</h2>
+      <svg class="helmet" id="insideView" viewBox="0 0 420 520" role="img" aria-label="Inside helmet view, front at top"></svg>
+      <p class="view-note">Looking up into the helmet. Sensor 1 is at the front crown.</p>
+    </section>
+
+    <section class="card">
+      <h2>Side view</h2>
+      <svg class="helmet" id="sideView" viewBox="0 0 460 360" role="img" aria-label="Left side helmet view, front at left"></svg>
+      <p class="view-note">Left side of the helmet. Front is on the left.</p>
+    </section>
+
+    <section class="card">
+      <h2>Sensors 1-10</h2>
+      <p class="view-note" style="margin-top:0;margin-bottom:10px;">Choose the GPIO pin for each sensor. None grays out that reading.</p>
+      <div class="sensor-list" id="sensorList"></div>
+    </section>
+  </div>
+
+  <footer>
+    This page is a local file. It does not upload sensor data. Use Chrome or Edge for Bluetooth.
+  </footer>
+
+  <script>
+    const SERVICE_UUID = "8f1a0001-7c2e-4b9a-9d3f-1e6a0c4b8d21";
+    const READINGS_UUID = "8f1a0002-7c2e-4b9a-9d3f-1e6a0c4b8d21";
+    const CONFIG_UUID = "8f1a0003-7c2e-4b9a-9d3f-1e6a0c4b8d21";
+    const DEVICE_NAME = "HelmetFSR";
+    const ADC_MAX = 4095;
+    const VCC = 3.3;
+    const PULLDOWN = 10000;
+    const PIN_STORE_KEY = "helmetFsrPinMap";
+    const NONE_PIN = 255;
+    const DEFAULT_PINS = [36, 39, 34, 35, 32, 33, 25, 26, 27, 14];
+    const GPIO_CHOICES = [4, 13, 14, 15, 25, 26, 27, 32, 33, 34, 35, 36, 39];
+
+    const SENSORS = [
+      { id: 1, name: "Front crown", inside: [210, 118], side: [132, 128] },
+      { id: 2, name: "Left crown", inside: [128, 150], side: [176, 132] },
+      { id: 3, name: "Right crown", inside: [292, 150], side: [176, 96] },
+      { id: 4, name: "Left side", inside: [108, 250], side: [168, 188] },
+      { id: 5, name: "Crown center", inside: [210, 188], side: [228, 98] },
+      { id: 6, name: "Right side", inside: [312, 250], side: [228, 168] },
+      { id: 7, name: "Midline", inside: [210, 268], side: [274, 124] },
+      { id: 8, name: "Lower midline", inside: [210, 338], side: [300, 176] },
+      { id: 9, name: "Rear left", inside: [142, 400], side: [346, 206] },
+      { id: 10, name: "Rear right", inside: [278, 400], side: [338, 154] }
+    ];
+
+    const state = {
+      raw: Array(10).fill(0),
+      pins: DEFAULT_PINS.slice(),
+      showNewtons: false,
+      source: "none",
+      bleDevice: null,
+      bleChar: null,
+      bleConfigChar: null,
+      simTimer: null,
+      simT: 0,
+      test: null
+    };
+
+    const els = {
+      statusDot: document.getElementById("statusDot"),
+      statusText: document.getElementById("statusText"),
+      errorText: document.getElementById("errorText"),
+      connectBtn: document.getElementById("connectBtn"),
+      disconnectBtn: document.getElementById("disconnectBtn"),
+      simBtn: document.getElementById("simBtn"),
+      unitBtn: document.getElementById("unitBtn"),
+      unitLabel: document.getElementById("unitLabel"),
+      minutesInput: document.getElementById("minutesInput"),
+      startBtn: document.getElementById("startBtn"),
+      endBtn: document.getElementById("endBtn"),
+      testStatus: document.getElementById("testStatus"),
+      insideView: document.getElementById("insideView"),
+      sideView: document.getElementById("sideView"),
+      sensorList: document.getElementById("sensorList")
+    };
+
+    function setError(message) {
+      els.errorText.hidden = !message;
+      els.errorText.textContent = message || "";
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function isUnused(index) {
+      return state.pins[index] === null;
+    }
+
+    function pinLabel(index) {
+      return isUnused(index) ? "None" : "GPIO " + state.pins[index];
+    }
+
+    function rawToNewtons(raw) {
+      const adc = clamp(Number(raw) || 0, 0, ADC_MAX);
+      if (adc < 12) return 0;
+      const volts = (adc / ADC_MAX) * VCC;
+      if (volts <= 0.01 || volts >= VCC - 0.01) {
+        return volts >= VCC - 0.01 ? 20 : 0;
+      }
+      const resistance = PULLDOWN * (VCC - volts) / volts;
+      if (!isFinite(resistance) || resistance <= 0) return 20;
+      const conductance = 1000000 / resistance;
+      let newtons;
+      if (conductance <= 1000) newtons = conductance / 80;
+      else newtons = (conductance - 1000) / 30;
+      if (newtons < 0.05) return 0;
+      return newtons;
+    }
+
+    function formatValue(index) {
+      if (isUnused(index)) return "—";
+      const raw = state.raw[index];
+      if (state.showNewtons) return rawToNewtons(raw).toFixed(2) + " N";
+      return String(Math.round(raw));
+    }
+
+    function heatColor(index) {
+      if (isUnused(index)) return "#4b5563";
+      const t = clamp(state.raw[index] / 2800, 0, 1);
+      const r = Math.round(40 + t * 190);
+      const g = Math.round(180 - t * 90);
+      const b = Math.round(120 - t * 70);
+      return "rgb(" + r + "," + g + "," + b + ")";
+    }
+
+    function padColor(index) {
+      return isUnused(index) ? "#d1d5db" : "#0b1016";
+    }
+
+    function loadPins() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PIN_STORE_KEY) || "null");
+        if (!Array.isArray(saved) || saved.length !== 10) return DEFAULT_PINS.slice();
+        return saved.map(function (pin, index) {
+          if (pin === null || pin === "none" || pin === NONE_PIN) return null;
+          const number = Number(pin);
+          return GPIO_CHOICES.indexOf(number) >= 0 ? number : DEFAULT_PINS[index];
+        });
+      } catch (error) {
+        return DEFAULT_PINS.slice();
+      }
+    }
+
+    function savePins() {
+      localStorage.setItem(PIN_STORE_KEY, JSON.stringify(state.pins));
+    }
+
+    function pinPacket() {
+      const packet = new Uint8Array(10);
+      for (let i = 0; i < 10; i++) {
+        packet[i] = state.pins[i] === null ? NONE_PIN : state.pins[i];
+      }
+      return packet;
+    }
+
+    function wait(ms) {
+      return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    async function sendPinMap() {
+      if (!state.bleConfigChar) return;
+      const packet = pinPacket();
+      try {
+        await state.bleConfigChar.writeValue(packet);
+      } catch (error) {
+        try {
+          await state.bleConfigChar.writeValueWithoutResponse(packet);
+        } catch (secondError) {
+          setError("Connected, but the ESP32 did not accept the GPIO map. Upload the updated helmet_fsr_ble sketch.");
+        }
+      }
+    }
+
+    async function connectGatt(device) {
+      let lastError = null;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          if (device.gatt.connected) {
+            try { device.gatt.disconnect(); } catch (disconnectError) {}
+            await wait(350);
+          }
+          state.source = "wait";
+          els.statusDot.className = "dot wait";
+          els.statusText.textContent = "Connecting, try " + attempt + " of 3";
+          return await device.gatt.connect();
+        } catch (error) {
+          lastError = error;
+          await wait(700);
+        }
+      }
+      throw lastError;
+    }
+
+    function setStatus() {
+      els.statusDot.className = "dot";
+      if (state.source === "ble") {
+        els.statusDot.classList.add("live");
+        els.statusText.textContent = "Connected to HelmetFSR";
+      } else if (state.source === "sim") {
+        els.statusDot.classList.add("sim");
+        els.statusText.textContent = "Simulator running";
+      } else if (state.source === "wait") {
+        els.statusDot.classList.add("wait");
+        els.statusText.textContent = "Connecting to HelmetFSR";
+      } else {
+        els.statusText.textContent = "Not connected";
+      }
+      els.disconnectBtn.disabled = state.source !== "ble";
+      els.simBtn.classList.toggle("active", state.source === "sim");
+      els.simBtn.textContent = state.source === "sim" ? "Stop simulator" : "Simulator";
+    }
+
+    function drawInside() {
+      const svg = els.insideView;
+      const pads = SENSORS.map(function (sensor, index) {
+        const x = sensor.inside[0];
+        const y = sensor.inside[1];
+        const unused = isUnused(index);
+        return (
+          '<g opacity="' + (unused ? "0.4" : "1") + '">' +
+            '<circle cx="' + x + '" cy="' + y + '" r="26" fill="' + heatColor(index) + '" stroke="#0b1016" stroke-width="3"></circle>' +
+            '<text x="' + x + '" y="' + (y - 2) + '" text-anchor="middle" fill="' + padColor(index) + '" font-size="14" font-weight="700">' + sensor.id + '</text>' +
+            '<text x="' + x + '" y="' + (y + 14) + '" text-anchor="middle" fill="' + padColor(index) + '" font-size="10">' + formatValue(index) + '</text>' +
+          '</g>'
+        );
+      }).join("");
+
+      svg.innerHTML =
+        '<ellipse cx="210" cy="268" rx="168" ry="214" fill="#2a241c" stroke="#c4b49a" stroke-width="10"></ellipse>' +
+        '<ellipse cx="210" cy="268" rx="146" ry="190" fill="#1a1713" stroke="#6b5b45" stroke-width="3"></ellipse>' +
+        '<path d="M78 250 C90 150, 150 78, 210 70 C270 78, 330 150, 342 250" fill="none" stroke="#8d7a5c" stroke-width="8"></path>' +
+        '<text x="210" y="42" text-anchor="middle" fill="#e0a325" font-size="16" font-weight="700">FRONT</text>' +
+        '<text x="210" y="508" text-anchor="middle" fill="#93a0b0" font-size="14">REAR</text>' +
+        '<text x="78" y="318" text-anchor="middle" fill="#93a0b0" font-size="13">LEFT</text>' +
+        '<text x="342" y="318" text-anchor="middle" fill="#93a0b0" font-size="13">RIGHT</text>' +
+        pads;
+    }
+
+    function drawSide() {
+      const svg = els.sideView;
+      const pads = SENSORS.map(function (sensor, index) {
+        const x = sensor.side[0];
+        const y = sensor.side[1];
+        const faded = sensor.id === 3 || sensor.id === 6 || sensor.id === 10;
+        const unused = isUnused(index);
+        const opacity = unused ? "0.28" : (faded ? "0.45" : "1");
+        return (
+          '<g opacity="' + opacity + '">' +
+            '<circle cx="' + x + '" cy="' + y + '" r="16" fill="' + heatColor(index) + '" stroke="#0b1016" stroke-width="2"></circle>' +
+            '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" fill="' + padColor(index) + '" font-size="11" font-weight="700">' + sensor.id + '</text>' +
+          '</g>'
+        );
+      }).join("");
+
+      svg.innerHTML =
+        '<path d="M70 250 C78 150, 130 78, 230 70 C330 64, 400 120, 408 196 C414 250, 390 292, 330 308 L150 318 C96 318, 68 292, 70 250 Z" fill="#2b313a" stroke="#c5ced8" stroke-width="6"></path>' +
+        '<path d="M92 236 C118 168, 168 128, 236 126 C292 126, 332 150, 348 188" fill="none" stroke="#8ea0b5" stroke-width="10"></path>' +
+        '<path d="M118 250 C150 236, 210 232, 268 246" fill="none" stroke="#6b7787" stroke-width="4"></path>' +
+        '<text x="78" y="348" fill="#e0a325" font-size="14" font-weight="700">FRONT</text>' +
+        '<text x="360" y="348" fill="#93a0b0" font-size="14">REAR</text>' +
+        pads;
+    }
+
+    function pinMenuButtons(selected) {
+      const current = selected === null ? "none" : String(selected);
+      let html = '<button type="button" data-value="none"' + (current === "none" ? ' class="active"' : "") + ">None</button>";
+      GPIO_CHOICES.forEach(function (pin) {
+        html += '<button type="button" data-value="' + pin + '"' + (current === String(pin) ? ' class="active"' : "") + ">GPIO " + pin + "</button>";
+      });
+      return html;
+    }
+
+    function closePinMenus(exceptIndex) {
+      els.sensorList.querySelectorAll(".pin-picker").forEach(function (picker) {
+        const index = Number(picker.getAttribute("data-index"));
+        const menu = picker.querySelector(".pin-menu");
+        const open = exceptIndex === index;
+        menu.hidden = !open;
+      });
+    }
+
+    function buildList() {
+      els.sensorList.innerHTML = SENSORS.map(function (sensor, index) {
+        return (
+          '<div class="sensor-row" data-index="' + index + '">' +
+            '<div class="num">' + sensor.id + '</div>' +
+            '<div class="meta">' +
+              '<strong>' + sensor.name + '</strong>' +
+              '<span class="pin-label">' + pinLabel(index) + '</span>' +
+              '<div class="pin-picker" data-index="' + index + '">' +
+                '<button type="button" class="pin-select" data-index="' + index + '" aria-label="GPIO pin for sensor ' + sensor.id + '">' +
+                  pinLabel(index) +
+                "</button>" +
+                '<div class="pin-menu" hidden>' + pinMenuButtons(state.pins[index]) + "</div>" +
+              "</div>" +
+              '<div class="bar"><i></i></div>' +
+            '</div>' +
+            '<div class="value">0</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function updateList() {
+      SENSORS.forEach(function (sensor, index) {
+        const row = els.sensorList.querySelector('.sensor-row[data-index="' + index + '"]');
+        if (!row) return;
+        const unused = isUnused(index);
+        row.classList.toggle("unused", unused);
+        row.querySelector(".pin-label").textContent = pinLabel(index);
+        row.querySelector(".value").textContent = formatValue(index);
+        const width = unused ? 0 : clamp((state.raw[index] / 3200) * 100, 0, 100);
+        row.querySelector(".bar > i").style.width = width + "%";
+        const button = row.querySelector(".pin-select");
+        const wantedLabel = pinLabel(index);
+        if (button.textContent !== wantedLabel) button.textContent = wantedLabel;
+        const wanted = unused ? "none" : String(state.pins[index]);
+        row.querySelectorAll(".pin-menu button").forEach(function (option) {
+          option.classList.toggle("active", option.getAttribute("data-value") === wanted);
+        });
+      });
+    }
+
+    function render() {
+      drawInside();
+      drawSide();
+      updateList();
+      setStatus();
+      els.unitBtn.textContent = state.showNewtons ? "Show raw readings" : "Show newtons";
+      els.unitLabel.textContent = state.showNewtons
+        ? "Showing estimated force in newtons"
+        : "Showing raw sensor readings (0-4095)";
+    }
+
+    function applyRaw(values) {
+      for (let i = 0; i < 10; i++) {
+        state.raw[i] = clamp(Number(values[i]) || 0, 0, ADC_MAX);
+      }
+      if (state.test && state.test.running) recordSample();
+      render();
+    }
+
+    function parsePacket(dataView) {
+      if (!dataView || dataView.byteLength < 20) return null;
+      const values = [];
+      for (let i = 0; i < 10; i++) values.push(dataView.getUint16(i * 2, true));
+      return values;
+    }
+
+    function stopSimulator() {
+      if (state.simTimer) {
+        clearInterval(state.simTimer);
+        state.simTimer = null;
+      }
+      if (state.source === "sim") state.source = "none";
+    }
+
+    function simulatorTick() {
+      state.simT += 0.08;
+      const t = state.simT;
+      const values = SENSORS.map(function (sensor, index) {
+        if (isUnused(index)) return 0;
+        const wave = 0.5 + 0.5 * Math.sin(t + index * 0.7);
+        const press = Math.max(0, Math.sin(t * 0.35 + index) - 0.35);
+        return Math.round(80 + wave * 420 + press * 1800);
+      });
+      applyRaw(values);
+    }
+
+    function startSimulator() {
+      disconnectBle(false);
+      stopSimulator();
+      state.source = "sim";
+      setError("");
+      simulatorTick();
+      state.simTimer = setInterval(simulatorTick, 80);
+    }
+
+    async function connectBle() {
+      setError("");
+      if (!navigator.bluetooth) {
+        setError("This browser cannot use Bluetooth. Open Helmet FSR Monitor.html in Chrome or Edge.");
+        return;
+      }
+      try {
+        stopSimulator();
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: DEVICE_NAME }],
+          optionalServices: [SERVICE_UUID]
+        });
+        device.addEventListener("gattserverdisconnected", onBleDisconnected);
+        const server = await connectGatt(device);
+        await wait(250);
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        const characteristic = await service.getCharacteristic(READINGS_UUID);
+        await characteristic.startNotifications();
+        characteristic.addEventListener("characteristicvaluechanged", function (event) {
+          const values = parsePacket(event.target.value);
+          if (values) applyRaw(values);
+        });
+        try {
+          const initial = await characteristic.readValue();
+          const values = parsePacket(initial);
+          if (values) applyRaw(values);
+        } catch (readError) {
+          // Notifications are enough if a one-time read is blocked.
+        }
+        state.bleDevice = device;
+        state.bleChar = characteristic;
+        try {
+          state.bleConfigChar = await service.getCharacteristic(CONFIG_UUID);
+          await sendPinMap();
+        } catch (configError) {
+          state.bleConfigChar = null;
+          setError("Connected. Upload the updated helmet_fsr_ble sketch so GPIO choices can change the pins the ESP32 reads.");
+        }
+        state.source = "ble";
+        render();
+      } catch (error) {
+        if (error && error.name === "NotFoundError") {
+          setError("No HelmetFSR device was selected.");
+        } else {
+          setError("Bluetooth connection failed after 3 tries. Reset the ESP32, keep it nearby, and connect again.");
+        }
+        state.source = "none";
+        render();
+      }
+    }
+
+    function onBleDisconnected() {
+      state.bleDevice = null;
+      state.bleChar = null;
+      state.bleConfigChar = null;
+      if (state.source === "ble") state.source = "none";
+      render();
+    }
+
+    function disconnectBle(updateUi) {
+      if (state.bleChar) {
+        try { state.bleChar.stopNotifications(); } catch (error) {}
+      }
+      if (state.bleDevice && state.bleDevice.gatt && state.bleDevice.gatt.connected) {
+        try { state.bleDevice.gatt.disconnect(); } catch (error) {}
+      }
+      state.bleDevice = null;
+      state.bleChar = null;
+      state.bleConfigChar = null;
+      if (state.source === "ble") state.source = "none";
+      if (updateUi !== false) render();
+    }
+
+    function pad(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function stamp(date) {
+      return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+        " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+    }
+
+    function fileStamp(date) {
+      return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) +
+        "_" + pad(date.getHours()) + pad(date.getMinutes()) + pad(date.getSeconds());
+    }
+
+    function average(list) {
+      if (!list.length) return 0;
+      let sum = 0;
+      for (let i = 0; i < list.length; i++) sum += list[i];
+      return sum / list.length;
+    }
+
+    function usedIndexes() {
+      const indexes = [];
+      for (let i = 0; i < 10; i++) {
+        if (!isUnused(i)) indexes.push(i);
+      }
+      return indexes;
+    }
+
+    function sampleAverage(values) {
+      const used = usedIndexes();
+      if (!used.length) return 0;
+      let sum = 0;
+      used.forEach(function (index) { sum += values[index]; });
+      return sum / used.length;
+    }
+
+    function recordSample() {
+      const test = state.test;
+      if (!test || !test.running) return;
+      const now = Date.now();
+      const elapsed = (now - test.startedAt) / 1000;
+      const raw = state.raw.map(function (value, index) {
+        return isUnused(index) ? 0 : value;
+      });
+      const newtons = raw.map(function (value, index) {
+        return isUnused(index) ? 0 : rawToNewtons(value);
+      });
+      test.samples.push({
+        elapsed: elapsed,
+        clock: stamp(new Date(now)),
+        raw: raw,
+        newtons: newtons,
+        avgRaw: sampleAverage(raw),
+        avgN: sampleAverage(newtons)
+      });
+      const left = Math.max(0, test.durationMs - (now - test.startedAt));
+      els.testStatus.textContent = "Recording: " + formatClock(left) + " left, " + test.samples.length + " samples saved in memory.";
+      if (now - test.startedAt >= test.durationMs) finishTest(false);
+    }
+
+    function formatClock(ms) {
+      const total = Math.ceil(ms / 1000);
+      const m = Math.floor(total / 60);
+      const s = total % 60;
+      return m + ":" + pad(s);
+    }
+
+    function startTest() {
+      if (state.source === "none") {
+        setError("Connect the ESP32 or start the Simulator before running a test.");
+        return;
+      }
+      let minutes = parseInt(els.minutesInput.value, 10);
+      if (!isFinite(minutes)) minutes = 1;
+      minutes = clamp(minutes, 1, 10);
+      els.minutesInput.value = String(minutes);
+      setError("");
+      state.test = {
+        running: true,
+        minutes: minutes,
+        durationMs: minutes * 60 * 1000,
+        startedAt: Date.now(),
+        startDate: new Date(),
+        samples: [],
+        endedEarly: false,
+        pins: state.pins.slice()
+      };
+      els.startBtn.disabled = true;
+      els.endBtn.disabled = false;
+      els.minutesInput.disabled = true;
+      recordSample();
+    }
+
+    function finishTest(early) {
+      const test = state.test;
+      if (!test || !test.running) return;
+      test.running = false;
+      test.endedEarly = !!early;
+      test.endedAt = new Date();
+      els.startBtn.disabled = false;
+      els.endBtn.disabled = true;
+      els.minutesInput.disabled = false;
+      saveTestFile(test);
+    }
+
+    function saveTestFile(test) {
+      const samples = test.samples;
+      const allRaw = [];
+      const allN = [];
+      const perRaw = Array.from({ length: 10 }, function () { return []; });
+      const perN = Array.from({ length: 10 }, function () { return []; });
+      const pins = test.pins || state.pins;
+
+      samples.forEach(function (sample) {
+        sample.raw.forEach(function (value, index) {
+          if (pins[index] === null) return;
+          allRaw.push(value);
+          perRaw[index].push(value);
+        });
+        sample.newtons.forEach(function (value, index) {
+          if (pins[index] === null) return;
+          allN.push(value);
+          perN[index].push(value);
+        });
+      });
+
+      const lines = [];
+      lines.push("Helmet FSR Monitor test log");
+      lines.push("Saved locally on this computer. Nothing was uploaded.");
+      lines.push("Start: " + stamp(test.startDate));
+      lines.push("End: " + stamp(test.endedAt));
+      lines.push("Requested length: " + test.minutes + " minute(s)");
+      lines.push("Ended early: " + (test.endedEarly ? "yes" : "no"));
+      lines.push("Samples: " + samples.length);
+      lines.push("Source: " + (state.source === "sim" ? "Simulator" : "HelmetFSR Bluetooth"));
+      lines.push("");
+      lines.push("GPIO map");
+      SENSORS.forEach(function (sensor, index) {
+        lines.push(sensor.id + " " + sensor.name + " " + (pins[index] === null ? "None" : "GPIO " + pins[index]));
+      });
+      lines.push("");
+      lines.push("Average reading for the whole test");
+      lines.push("Average raw: " + average(allRaw).toFixed(2));
+      lines.push("Average newtons: " + average(allN).toFixed(3));
+      lines.push("");
+      lines.push("Per-sensor averages");
+      SENSORS.forEach(function (sensor, index) {
+        if (pins[index] === null) {
+          lines.push(sensor.id + " " + sensor.name + " None unused");
+        } else {
+          lines.push(
+            sensor.id + " " + sensor.name +
+            " GPIO " + pins[index] +
+            " raw=" + average(perRaw[index]).toFixed(2) +
+            " newtons=" + average(perN[index]).toFixed(3)
+          );
+        }
+      });
+      lines.push("");
+      lines.push("time_s,clock,raw1,raw2,raw3,raw4,raw5,raw6,raw7,raw8,raw9,raw10,n1,n2,n3,n4,n5,n6,n7,n8,n9,n10,avg_raw,avg_newtons");
+      samples.forEach(function (sample) {
+        lines.push(
+          sample.elapsed.toFixed(3) + "," +
+          sample.clock + "," +
+          sample.raw.map(function (v) { return Math.round(v); }).join(",") + "," +
+          sample.newtons.map(function (v) { return v.toFixed(3); }).join(",") + "," +
+          sample.avgRaw.toFixed(2) + "," +
+          sample.avgN.toFixed(3)
+        );
+      });
+
+      const blob = new Blob([lines.join("\r\n")], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const name = "Helmet FSR Test " + fileStamp(test.endedAt) + ".txt";
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      els.testStatus.textContent = "Saved " + name + " with " + samples.length + " samples. Average raw " +
+        average(allRaw).toFixed(2) + ", average newtons " + average(allN).toFixed(3) + ".";
+    }
+
+    async function onPinChange(index, value) {
+      const next = value === "none" ? null : Number(value);
+      if (next !== null) {
+        const taken = state.pins.findIndex(function (pin, other) {
+          return other !== index && pin === next;
+        });
+        if (taken >= 0) {
+          setError("GPIO " + next + " is already used by sensor " + (taken + 1) + ".");
+          updateList();
+          return;
+        }
+      }
+      setError("");
+      state.pins[index] = next;
+      if (next === null) state.raw[index] = 0;
+      savePins();
+      await sendPinMap();
+      render();
+    }
+
+    els.connectBtn.addEventListener("click", connectBle);
+    els.disconnectBtn.addEventListener("click", function () { disconnectBle(true); });
+    els.simBtn.addEventListener("click", function () {
+      if (state.source === "sim") {
+        stopSimulator();
+        render();
+      } else {
+        startSimulator();
+      }
+    });
+    els.unitBtn.addEventListener("click", function () {
+      state.showNewtons = !state.showNewtons;
+      render();
+    });
+    els.startBtn.addEventListener("click", startTest);
+    els.endBtn.addEventListener("click", function () { finishTest(true); });
+    els.minutesInput.addEventListener("change", function () {
+      let minutes = parseInt(els.minutesInput.value, 10);
+      if (!isFinite(minutes)) minutes = 1;
+      els.minutesInput.value = String(clamp(minutes, 1, 10));
+    });
+    els.sensorList.addEventListener("click", function (event) {
+      const option = event.target.closest(".pin-menu button");
+      if (option) {
+        const picker = option.closest(".pin-picker");
+        closePinMenus();
+        onPinChange(Number(picker.getAttribute("data-index")), option.getAttribute("data-value"));
+        return;
+      }
+      const button = event.target.closest(".pin-select");
+      if (!button) return;
+      const index = Number(button.getAttribute("data-index"));
+      const menu = button.parentElement.querySelector(".pin-menu");
+      closePinMenus(menu.hidden ? index : null);
+    });
+    document.addEventListener("click", function (event) {
+      if (!event.target.closest(".pin-picker")) closePinMenus();
+    });
+
+    state.pins = loadPins();
+    buildList();
+    render();
+  </script>
+</body>
+</html>
