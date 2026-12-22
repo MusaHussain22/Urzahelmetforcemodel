@@ -5,9 +5,6 @@ Everything stays on this laptop. The page does not upload data.
 
 Files in File Explorer
 ----------------------
-Open this folder:
-
-C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor
 
 You should see:
 
@@ -25,7 +22,7 @@ Open the page
 1. Open File Explorer.
 2. Paste this folder path into the address bar and press Enter:
 
-C:\Users\musah\OneDrive\Documents\Helmet FSR Monitor
+FSR Monitor
 
 3. Double-click:
 
@@ -71,7 +68,7 @@ Solid on when the page is connected.
 
 Sensor wiring
 -------------
-Each Adafruit Round Force-Sensitive Resistor (Interlink 402) uses a 10k resistor:
+Each Adafruit Round Force-Sensitive Resistor (Interlink 402) uses a 10k resistor (currently using 1k gng lowk dont know how its gonna effect the N reading but fuck it we ball):
 
 3.3V --- FSR --- ADC pin --- 10k --- GND
 
